@@ -1,5 +1,6 @@
 # Fox Remote fuer Windows bauen (Design by Mr.Fox)
-# Grundlage ist der offizielle Windows-Build von chiaki-ng (MSYS2, x64).
+# Grundlage ist der offizielle Windows-Build von chiaki-ng (MSYS2, x64). MSYS2 hat die alte
+# MINGW64-Umgebung abgekuendigt (Qt-Pakete fehlen dort), deshalb baut Fox Remote mit UCRT64.
 name: Fox Remote Windows bauen
 
 on:
@@ -30,7 +31,7 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: mingw64
+          msystem: ucrt64
           update: true
           install: git diffutils
           pacboy: >-
@@ -82,15 +83,15 @@ jobs:
         run: |
           curl -LO https://github.com/streetpea/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
           unzip -q ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
-          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/bin/." /mingw64/bin
-          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/include/." /mingw64/include
-          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/lib/." /mingw64/lib
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/bin/." /ucrt64/bin
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/include/." /ucrt64/include
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/lib/." /ucrt64/lib
 
       - name: SDL bauen
         run: |
-          INSTALL_PREFIX=/mingw64 scripts/build-sdl2-compat.sh .
-          INSTALL_PREFIX=/mingw64 scripts/build-hidapi.sh .
-          cp /mingw64/lib/pkgconfig/sdl2-compat.pc /mingw64/lib/pkgconfig/sdl2.pc
+          INSTALL_PREFIX=/ucrt64 scripts/build-sdl2-compat.sh .
+          INSTALL_PREFIX=/ucrt64 scripts/build-hidapi.sh .
+          cp /ucrt64/lib/pkgconfig/sdl2-compat.pc /ucrt64/lib/pkgconfig/sdl2.pc
 
       - name: Fox Remote einrichten
         run: |
@@ -103,7 +104,7 @@ jobs:
 
       - name: Dateien zusammenstellen
         run: |
-          ./scripts/deploy-windows-msys2.sh FoxRemote build/gui/FoxRemote.exe "${{ github.workspace }}/build" /mingw64 gui/src/qml
+          ./scripts/deploy-windows-msys2.sh FoxRemote build/gui/FoxRemote.exe "${{ github.workspace }}/build" /ucrt64 gui/src/qml
           cp COPYING FoxRemote/LICENSE.txt
           cp -r LICENSES FoxRemote/
           zip -qr FoxRemote-Windows.zip FoxRemote

@@ -13,6 +13,7 @@ fi
 cd libplacebo || exit 1
 git checkout $TAG || exit 1
 DIR=./build || exit 1
-meson setup --prefix /mingw64 -Dxxhash=disabled $DIR || exit 1
+# Fox Remote: in die aktive MSYS2-Umgebung installieren (UCRT64 statt des abgekuendigten MINGW64)
+meson setup --prefix "${MINGW_PREFIX:-/mingw64}" -Dxxhash=disabled $DIR || exit 1
 ninja -C$DIR || exit 1
 ninja -Cbuild install || exit 1
