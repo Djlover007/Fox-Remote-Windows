@@ -118,6 +118,17 @@ constexpr int MAX_LOG_LINES = 200;
 
 using LogFn = std::function<void(const QString &)>;
 
+/** Eigene Threads fuer Fox Remote, damit lange Aufgaben (z. B. rp-get-pin) chiaki-ng nicht ausbremsen */
+QThreadPool *foxPool()
+{
+	static QThreadPool *pool = []() {
+		auto *p = new QThreadPool();
+		p->setMaxThreadCount(4);
+		return p;
+	}();
+	return pool;
+}
+
 QString sizeText(qint64 bytes)
 {
 	if(bytes >= 1024 * 1024)
@@ -852,7 +863,7 @@ void FoxTools::runTask(std::function<void()> task)
 	if(busy_flag)
 		return;
 	setBusy(true);
-	QThreadPool::globalInstance()->start([this, task]() {
+	foxPool()->start([this, task]() {
 		try
 		{
 			task();
@@ -882,7 +893,7 @@ void FoxTools::checkStatus(const QString &host_in, int loaderPort, int ftpPort)
 	const QString host = host_in.trimmed();
 	if(host.isEmpty() || host.contains(QLatin1Char(' ')))
 		return;
-	QThreadPool::globalInstance()->start([this, host, loaderPort, ftpPort]() {
+	foxPool()->start([this, host, loaderPort, ftpPort]() {
 		int loader = 0;
 		for(int p : withDefaults(loaderPort > 0 ? loaderPort : DEFAULT_LOADER_PORT, LOADER_PORTS))
 		{
@@ -1006,7 +1017,7 @@ void FoxTools::pingConsole(const QString &host_in)
 	const QString host = host_in.trimmed();
 	if(host.isEmpty())
 		return;
-	QThreadPool::globalInstance()->start([this, host]() {
+	foxPool()->start([this, host]() {
 		const QString state = pingPlayStation(host);
 		post([this, host, state]() { emit pingResult(host, state); });
 	});
@@ -1024,7 +1035,7 @@ void FoxTools::checkUpdate(bool quiet)
 		return;
 	update_busy = true;
 	emit updateBusyChanged();
-	QThreadPool::globalInstance()->start([this, quiet]() {
+	foxPool()->start([this, quiet]() {
 		QString error;
 		int status = 0;
 		const QByteArray data = httpsGet(QStringLiteral("https://api.github.com/repos/" FOX_REPO "/releases/latest"),
@@ -1061,7 +1072,7 @@ void FoxTools::installUpdate(const QString &url)
 		return;
 	update_busy = true;
 	emit updateBusyChanged();
-	QThreadPool::globalInstance()->start([this, url]() {
+	foxPool()->start([this, url]() {
 		QString error;
 		int status = 0;
 		int last_percent = -1;
