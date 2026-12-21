@@ -528,6 +528,7 @@ CONTEXT_DE = {
     ("Settings", "Box"): "Viereck",
     ("SettingsDialog", "Box"): "Viereck",
     ("SettingsDialog", "(L1+R1+dpad Up)"): "(L1+R1+Steuerkreuz oben)",
+    ("SettingsDialog", "Config"): "Mehr",
 }
 
 # Knoepfe, die Qt selbst beschriftet (z. B. Dialog.Close in QML)

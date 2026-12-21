@@ -71,58 +71,60 @@ DialogView {
             checkStatus();
     }
 
-    Connections {
-        target: Fox
-
-        function onStatusChecked(loader, ftp, websrv) {
-            dialog.checking = false;
-            dialog.checked = true;
-            dialog.loaderPort = loader;
-            dialog.ftpPort = ftp;
-            dialog.websrvRunning = websrv;
-        }
-
-        function onServiceStarted(ftp) {
-            dialog.checkStatus();
-        }
-
-        function onFailed(message) {
-            root.showInfoDialog(qsTr("Hat nicht geklappt"), message);
-        }
-
-        function onHomebrewStarted(name) {
-            if (name === "OffAct")
-                root.showInfoDialog(qsTr("OffAct läuft"), qsTr("Schau jetzt auf den Fernseher: Wähle mit dem Controller dein Konto,\nbestätige die vorgeschlagene Konto-ID mit OK und schließe OffAct.\nStarte die PS5 danach neu, jailbreake sie wieder und mach mit Schritt 2 weiter."));
-            else
-                root.showInfoDialog(qsTr("LinkDev läuft"), qsTr("Auf dem Fernseher stehen jetzt Konto-ID und Code.\nKlicke auf „Selbst eintippen“ und gib beides dort ein, solange die Zeit läuft."));
-        }
-
-        function onPinReceived(pinHost, pin, accountId) {
-            dialog.pinText = pin.substring(0, 4) + " " + pin.substring(4);
-            dialog.accountText = accountId;
-            Fox.addLog(qsTr("Code und Konto-ID erhalten, kopple jetzt …"));
-            let started = Chiaki.registerHost(pinHost, accountId, pin, "", false, 1000100, function(msg, ok, done) {
-                if (!done) {
-                    Fox.addLog(msg);
-                } else if (ok) {
-                    Fox.addLog(qsTr("Gekoppelt!"));
-                    root.showInfoDialog(qsTr("Gekoppelt"), qsTr("Fox Remote ist jetzt mit deiner PS5 gekoppelt.\nDu findest sie in der Konsolenliste."));
-                } else {
-                    Fox.addLog(qsTr("Koppeln nicht abgeschlossen. Für einen neuen Code einfach nochmal auf „Code holen“ klicken."));
-                }
-            });
-            if (!started)
-                dialog.openManual(pin, accountId);
-        }
-
-        function onPinMissing() {
-            root.showConfirmDialog(qsTr("Kein Code empfangen"),
-                qsTr("Die PS5 hat keinen Code zurückgeschickt. Wenn auf der PS5 eine Meldung mit Code und Konto-ID erscheint,\ntippe beides selbst ein. Sonst schau ins Protokoll oder probier LinkDev.") + "\n\n" + qsTr("Jetzt selbst eintippen?"),
-                () => dialog.openManual("", ""));
-        }
-    }
 
     Item {
+        // Fox Remote: muss im Item stehen, DialogView nimmt nur Items auf
+        Connections {
+            target: Fox
+
+            function onStatusChecked(loader, ftp, websrv) {
+                dialog.checking = false;
+                dialog.checked = true;
+                dialog.loaderPort = loader;
+                dialog.ftpPort = ftp;
+                dialog.websrvRunning = websrv;
+            }
+
+            function onServiceStarted(ftp) {
+                dialog.checkStatus();
+            }
+
+            function onFailed(message) {
+                root.showInfoDialog(qsTr("Hat nicht geklappt"), message);
+            }
+
+            function onHomebrewStarted(name) {
+                if (name === "OffAct")
+                    root.showInfoDialog(qsTr("OffAct läuft"), qsTr("Schau jetzt auf den Fernseher: Wähle mit dem Controller dein Konto,\nbestätige die vorgeschlagene Konto-ID mit OK und schließe OffAct.\nStarte die PS5 danach neu, jailbreake sie wieder und mach mit Schritt 2 weiter."));
+                else
+                    root.showInfoDialog(qsTr("LinkDev läuft"), qsTr("Auf dem Fernseher stehen jetzt Konto-ID und Code.\nKlicke auf „Selbst eintippen“ und gib beides dort ein, solange die Zeit läuft."));
+            }
+
+            function onPinReceived(pinHost, pin, accountId) {
+                dialog.pinText = pin.substring(0, 4) + " " + pin.substring(4);
+                dialog.accountText = accountId;
+                Fox.addLog(qsTr("Code und Konto-ID erhalten, kopple jetzt …"));
+                let started = Chiaki.registerHost(pinHost, accountId, pin, "", false, 1000100, function(msg, ok, done) {
+                    if (!done) {
+                        Fox.addLog(msg);
+                    } else if (ok) {
+                        Fox.addLog(qsTr("Gekoppelt!"));
+                        root.showInfoDialog(qsTr("Gekoppelt"), qsTr("Fox Remote ist jetzt mit deiner PS5 gekoppelt.\nDu findest sie in der Konsolenliste."));
+                    } else {
+                        Fox.addLog(qsTr("Koppeln nicht abgeschlossen. Für einen neuen Code einfach nochmal auf „Code holen“ klicken."));
+                    }
+                });
+                if (!started)
+                    dialog.openManual(pin, accountId);
+            }
+
+            function onPinMissing() {
+                root.showConfirmDialog(qsTr("Kein Code empfangen"),
+                    qsTr("Die PS5 hat keinen Code zurückgeschickt. Wenn auf der PS5 eine Meldung mit Code und Konto-ID erscheint,\ntippe beides selbst ein. Sonst schau ins Protokoll oder probier LinkDev.") + "\n\n" + qsTr("Jetzt selbst eintippen?"),
+                    () => dialog.openManual("", ""));
+            }
+        }
+
         Flickable {
             id: flick
             anchors.fill: parent
@@ -281,8 +283,8 @@ DialogView {
                     C.Button {
                         text: qsTr("OffAct starten")
                         enabled: !Fox.busy
-                        highlighted: true
-                        Material.accent: dialog.orange
+                        Material.background: visualFocus ? Qt.lighter(dialog.orange, 1.25) : dialog.orange
+                        Material.foreground: "white"
                         Material.roundedScale: Material.SmallScale
                         onClicked: {
                             if (dialog.readConsole())
@@ -322,8 +324,8 @@ DialogView {
                     C.Button {
                         text: qsTr("Code holen und koppeln")
                         enabled: !Fox.busy
-                        highlighted: true
-                        Material.accent: dialog.orange
+                        Material.background: visualFocus ? Qt.lighter(dialog.orange, 1.25) : dialog.orange
+                        Material.foreground: "white"
                         Material.roundedScale: Material.SmallScale
                         onClicked: {
                             if (!dialog.readConsole())

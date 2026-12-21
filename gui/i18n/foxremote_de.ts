@@ -2152,7 +2152,7 @@ Tipp: Für eine gejailbreakte PS5 lieber „PS5 ohne PSN“ und „Unterwegs“ 
         </message>
         <message>
             <source>Config</source>
-            <translation>Allgemein</translation>
+            <translation>Mehr</translation>
         </message>
         <message>
             <source>Action On Disconnect:</source>
@@ -2508,6 +2508,22 @@ Tipp: Für eine gejailbreakte PS5 lieber „PS5 ohne PSN“ und „Unterwegs“ 
         </message>
         <message>
             <source>PS5</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
             <translation type="unfinished" />
         </message>
         <message>
@@ -2931,6 +2947,26 @@ Tipp: Für eine gejailbreakte PS5 lieber „PS5 ohne PSN“ und „Unterwegs“ 
 Please use Steam to map controller or disable Steam Input for the controller before mapping here.</source>
             <translation>Dieser Controller wird von Steam verwaltet.
 Belege ihn in Steam oder schalte dort Steam Input für ihn aus, bevor du ihn hier belegst.</translation>
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source />
+            <translation type="unfinished" />
         </message>
     </context>
     <context>

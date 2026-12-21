@@ -12,8 +12,9 @@ Item {
     readonly property bool preferSeparateStreamSettingsWindows: Chiaki.window.runtimeRendererBackend === 1 && Chiaki.session
     property bool useSeparateStreamSettingsWindows: false
     Material.theme: Material.Dark
-    // Fox Remote: Fuchs-Orange statt Blau
+    // Fox Remote: Fuchs-Orange statt Blau, dunkle Leisten
     Material.accent: "#F57C1F"
+    Material.primary: "#1E1E24"
 
     function controllerButton(name) {
         let type = "deck";

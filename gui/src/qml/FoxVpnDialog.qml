@@ -23,17 +23,19 @@ DialogView {
             hostField.text = presetHost;
     }
 
-    Connections {
-        target: Fox
-        function onPingResult(host, state) {
-            if (host !== hostField.text.trim())
-                return;
-            dialog.testing = false;
-            dialog.testState = state;
-        }
-    }
 
     Item {
+        // Fox Remote: muss im Item stehen, DialogView nimmt nur Items auf
+        Connections {
+            target: Fox
+            function onPingResult(host, state) {
+                if (host !== hostField.text.trim())
+                    return;
+                dialog.testing = false;
+                dialog.testState = state;
+            }
+        }
+
         Flickable {
             id: flick
             anchors.fill: parent
@@ -74,8 +76,8 @@ DialogView {
                 C.Button {
                     text: qsTr("WireGuard für Windows")
                     firstInFocusChain: true
-                    highlighted: true
-                    Material.accent: dialog.orange
+                    Material.background: visualFocus ? Qt.lighter(dialog.orange, 1.25) : dialog.orange
+                    Material.foreground: "white"
                     Material.roundedScale: Material.SmallScale
                     onClicked: Fox.openUrl("https://www.wireguard.com/install/")
                 }
