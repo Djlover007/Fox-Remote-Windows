@@ -16,7 +16,6 @@
 
 #include "foxtools.h"
 
-#include <QBuffer>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -48,7 +47,7 @@
 #include <QUdpSocket>
 #include <QUrl>
 
-#include <QtGui/private/qzipreader_p.h>
+#include <zlib.h>
 
 #include <algorithm>
 #include <exception>
@@ -416,26 +415,90 @@ int ensureFtp(const QString &host, int loader_port, int ftp_port, const LogFn &l
 		.arg(FTPSRV_PORT));
 }
 
+/**
+ * Kleiner ZIP-Leser (gespeichert oder Deflate, ohne ZIP64), reicht fuer die Homebrew-Archive.
+ * Gibt Pfad und Inhalt jeder Datei zurueck; null-Liste bei kaputtem Archiv.
+ */
+bool readZip(const QByteArray &zip, QList<QPair<QString, QByteArray>> *files)
+{
+	const qsizetype size = zip.size();
+	auto u16 = [&zip](qsizetype off) -> quint32 {
+		return quint32(quint8(zip[off])) | (quint32(quint8(zip[off + 1])) << 8);
+	};
+	auto u32 = [&u16](qsizetype off) -> quint32 { return u16(off) | (u16(off + 2) << 16); };
+	// Ende des Inhaltsverzeichnisses suchen (steht in den letzten 64 KB)
+	qsizetype eocd = -1;
+	for(qsizetype i = size - 22; i >= 0 && i >= size - 65557; i--)
+	{
+		if(u32(i) == 0x06054b50)
+		{
+			eocd = i;
+			break;
+		}
+	}
+	if(eocd < 0)
+		return false;
+	const quint32 count = u16(eocd + 10);
+	const qsizetype dir_size = u32(eocd + 12);
+	qsizetype p = u32(eocd + 16);
+	if(p + dir_size > size)
+		return false;
+	for(quint32 i = 0; i < count; i++)
+	{
+		if(p + 46 > size || u32(p) != 0x02014b50)
+			return false;
+		const quint32 method = u16(p + 10);
+		const qsizetype packed = u32(p + 20);
+		const qsizetype unpacked = u32(p + 24);
+		const qsizetype name_len = u16(p + 28);
+		const qsizetype local = u32(p + 42);
+		const QString name = QString::fromUtf8(zip.mid(p + 46, name_len));
+		p += 46 + name_len + u16(p + 30) + u16(p + 32);
+		if(name.endsWith(QLatin1Char('/')))
+			continue; // Ordner
+		if(local + 30 > size || u32(local) != 0x04034b50)
+			return false;
+		const qsizetype data = local + 30 + u16(local + 26) + u16(local + 28);
+		if(data + packed > size)
+			return false;
+		QByteArray out;
+		if(method == 0)
+			out = zip.mid(data, packed);
+		else if(method == 8)
+		{
+			out.resize(unpacked);
+			if(unpacked > 0)
+			{
+				z_stream zs = {};
+				if(inflateInit2(&zs, -MAX_WBITS) != Z_OK)
+					return false;
+				zs.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(zip.constData() + data));
+				zs.avail_in = static_cast<uInt>(packed);
+				zs.next_out = reinterpret_cast<Bytef *>(out.data());
+				zs.avail_out = static_cast<uInt>(unpacked);
+				const int result = inflate(&zs, Z_FINISH);
+				const uLong written = zs.total_out;
+				inflateEnd(&zs);
+				if(result != Z_STREAM_END || written != static_cast<uLong>(unpacked))
+					return false;
+			}
+		}
+		else
+			return false;
+		files->append({name, out});
+	}
+	return true;
+}
+
 /** Liest ein Homebrew-ZIP (z. B. OffAct.zip) ein: Pfad im Ordner und Inhalt */
 QList<QPair<QString, QByteArray>> unzipHomebrew(const QByteArray &zip_data, const QString &folder)
 {
-	QBuffer buffer;
-	buffer.setData(zip_data);
-	buffer.open(QIODevice::ReadOnly);
-	QZipReader zip(&buffer);
-	if(!zip.isReadable() || zip.status() != QZipReader::NoError)
-		fail(QStringLiteral("Das Archiv von %1 ist kaputt. Lösche den Ordner „payloads“ und versuch es nochmal.").arg(folder));
 	QList<QPair<QString, QByteArray>> files;
-	const auto entries = zip.fileInfoList();
-	for(const QZipReader::FileInfo &entry : entries)
-	{
-		if(!entry.isFile)
-			continue;
-		QString name = entry.filePath;
-		while(name.startsWith(QLatin1Char('/')))
-			name.remove(0, 1);
-		files.append({name, zip.fileData(entry.filePath)});
-	}
+	if(!readZip(zip_data, &files))
+		fail(QStringLiteral("Das Archiv von %1 ist kaputt. Lösche den Ordner „payloads“ und versuch es nochmal.").arg(folder));
+	for(auto &f : files)
+		while(f.first.startsWith(QLatin1Char('/')))
+			f.first.remove(0, 1);
 	// Manche Archive haben noch einen Ordner mit dem Namen des Programms drumherum
 	const QString prefix = folder + QLatin1Char('/');
 	if(!files.isEmpty() && std::all_of(files.cbegin(), files.cend(), [&prefix](const auto &f) { return f.first.startsWith(prefix); }))
