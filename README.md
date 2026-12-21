@@ -17,7 +17,7 @@ Windows 10 oder 11 (64 Bit). Zeigt das Fenster nur Schwarz, im Startmenü „Fox
 - **Remote Play** für PS5 und PS4: Bild, Ton, Controller (auch DualSense mit Haptik), Mikrofon
 - **PS5 ohne PSN** für gejailbreakte Konsolen: Konto offline aktivieren (OffAct), Kopplungs-Code und Konto-ID automatisch per rp-get-pin holen und sofort koppeln, LinkDev als Ausweg, Status-Ampel für Payload-Loader, FTP und websrv
 - **Unterwegs spielen** über dein eigenes VPN (FRITZ!Box/WireGuard oder Tailscale) mit Verbindungstest
-- **Updates** direkt aus der App (Einstellungen › Allgemein › Nach Updates suchen)
+- **Updates** direkt aus der App (Einstellungen › Mehr › Nach Updates suchen)
 - Deutsche Oberfläche, Fuchs-Design
 
 Die Payloads lädt Fox Remote zur Laufzeit von den GitHub-Seiten ihrer Entwickler:
