@@ -101,7 +101,7 @@ Pane {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 350
                 flat: true
-                text: "Create Steam Shortcut"
+                text: qsTr("Create Steam Shortcut")
                 focusPolicy: Qt.NoFocus
                 onClicked: root.showSteamShortcutDialog(false)
                 Material.roundedScale: Material.SmallScale
@@ -123,7 +123,7 @@ Pane {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 400
                 flat: true
-                text: "Refresh PSN Hosts"
+                text: qsTr("Refresh PSN Hosts")
                 icon.source: "qrc:/icons/r1.svg"
                 focusPolicy: Qt.NoFocus
                 onClicked: Chiaki.refreshPsnToken();
@@ -131,20 +131,43 @@ Pane {
                 visible: Chiaki.settings.psnAuthToken
             }
 
+            // Fox Remote: PS5 ohne PSN (Payloads) und unterwegs spielen per VPN
             Button {
                 Layout.fillHeight: true
-                Layout.preferredWidth: 400
+                Layout.preferredWidth: 250
                 flat: true
+                text: qsTr("PS5 ohne PSN")
                 focusPolicy: Qt.NoFocus
+                onClicked: {
+                    let host = "";
+                    if (hostsView.currentItem && hostsView.currentItem.ps5Address)
+                        host = hostsView.currentItem.ps5Address;
+                    root.showFoxJailbreakDialog(host);
+                }
                 Material.roundedScale: Material.SmallScale
-                visible: !Chiaki.settings.psnAuthToken
+                Material.foreground: "#F57C1F"
+            }
+
+            Button {
+                Layout.fillHeight: true
+                Layout.preferredWidth: 220
+                flat: true
+                text: qsTr("Unterwegs")
+                focusPolicy: Qt.NoFocus
+                onClicked: {
+                    let host = "";
+                    if (hostsView.currentItem && hostsView.currentItem.ps5Address)
+                        host = hostsView.currentItem.ps5Address;
+                    root.showFoxVpnDialog(host);
+                }
+                Material.roundedScale: Material.SmallScale
             }
 
             Button {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 300
                 flat: true
-                text: "Add Manual Host"
+                text: qsTr("Add Manual Host")
                 focusPolicy: Qt.NoFocus
                 onClicked: root.showManualHostDialog()
                 Material.roundedScale: Material.SmallScale
@@ -208,6 +231,8 @@ Pane {
         delegate: ItemDelegate {
             visible: modelData.display
             id: delegate
+            // Fox Remote: Adresse einer PS5 im Heimnetz, fuer „PS5 ohne PSN“ und „Unterwegs“
+            readonly property string ps5Address: modelData.ps5 && !modelData.duid && modelData.address ? modelData.address : ""
             width: parent ? parent.width : 0
             height: modelData.display ? 180 : 0
             highlighted: ListView.isCurrentItem
@@ -415,13 +440,15 @@ Pane {
             bottom: parent.bottom
             margins: 20
         }
-        text: Qt.application.version
+        // Fox Remote: Version und „Design by Mr.Fox“
+        textFormat: Text.StyledText
+        text: "Fox Remote " + Qt.application.version + "  ·  <font color='#A0A0AA'>Design by </font><b><font color='#F57C1F'>Mr.Fox</font></b>"
     }
 
     Image {
         id: logoImage
         anchors.centerIn: parent
-        source: "qrc:/icons/chiaking-logo-white.svg"
+        source: "qrc:/icons/foxremote-logo.svg"
         sourceSize: Qt.size(Math.min(parent.width, parent.height) / 2, Math.min(parent.width, parent.height) / 2)
 
         PropertyAnimation {

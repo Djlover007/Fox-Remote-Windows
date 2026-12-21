@@ -8,6 +8,12 @@ import org.streetpea.chiaking
 import "controls" as C
 
 DialogView {
+    // Fox Remote: Adresse vorbelegen (z. B. aus „Unterwegs“)
+    property string presetHost: ""
+    StackView.onActivated: {
+        if (presetHost && !hostField.text)
+            hostField.text = presetHost;
+    }
     title: qsTr("Add Manual Console")
     buttonText: qsTr("Add")
     buttonEnabled: hostField.text.trim() && (consoleCombo.model[consoleCombo.currentIndex].index != -1)

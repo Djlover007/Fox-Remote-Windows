@@ -10,12 +10,19 @@ import "controls" as C
 DialogView {
     property bool ps5: true
     property alias host: hostField.text
+    // Fox Remote: Code und Konto-ID aus „PS5 ohne PSN“
+    property string presetPin: ""
+    property string presetAccountId: ""
     title: qsTr("Register Console")
     buttonText: qsTr("Register")
     buttonEnabled: hostField.text.trim() && pin.acceptableInput && cpin.acceptableInput && (!onlineId.visible || onlineId.text.trim()) && (!accountId.visible || accountId.text.trim())
     StackView.onActivated: {
-        if(Chiaki.settings.psnAccountId)
+        if(presetAccountId)
+            accountId.text = presetAccountId
+        else if(Chiaki.settings.psnAccountId)
             accountId.text = Chiaki.settings.psnAccountId
+        if(presetPin)
+            pin.text = presetPin
     }
     onAccepted: {
         let psnId = onlineId.visible ? onlineId.text.trim() : accountId.text.trim();
@@ -33,6 +40,7 @@ DialogView {
 
     Item {
         GridLayout {
+            id: registGrid
             anchors {
                 top: parent.top
                 horizontalCenter: parent.horizontalCenter
@@ -201,6 +209,21 @@ DialogView {
         ButtonGroup {
             id: consoleButtons
             buttons: [ps4_7, ps4_75, ps4_8, ps5_0]
+        }
+
+        // Fox Remote: Weg zu Code und Konto-ID ohne PSN
+        Button {
+            anchors {
+                top: registGrid.bottom
+                horizontalCenter: parent.horizontalCenter
+                topMargin: 10
+            }
+            text: qsTr("Gejailbreakte PS5? Code ohne PSN holen")
+            flat: true
+            focusPolicy: Qt.NoFocus
+            Material.foreground: "#F57C1F"
+            Material.roundedScale: Material.SmallScale
+            onClicked: root.showFoxJailbreakDialog(hostField.text.trim())
         }
 
         Item {

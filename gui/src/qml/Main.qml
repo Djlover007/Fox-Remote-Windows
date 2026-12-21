@@ -12,7 +12,8 @@ Item {
     readonly property bool preferSeparateStreamSettingsWindows: Chiaki.window.runtimeRendererBackend === 1 && Chiaki.session
     property bool useSeparateStreamSettingsWindows: false
     Material.theme: Material.Dark
-    Material.accent: "#00a7ff"
+    // Fox Remote: Fuchs-Orange statt Blau
+    Material.accent: "#F57C1F"
 
     function controllerButton(name) {
         let type = "deck";
@@ -147,8 +148,20 @@ Item {
         stack.replace(stack.get(0), psnViewComponent, {}, StackView.Immediate)
     }
 
-    function showManualHostDialog() {
-        stack.push(manualHostDialogComponent);
+    function showManualHostDialog(host) {
+        if (host)
+            stack.push(manualHostDialogComponent, {presetHost: host});
+        else
+            stack.push(manualHostDialogComponent);
+    }
+
+    // Fox Remote: PS5 ohne PSN (Payloads) und unterwegs spielen per VPN
+    function showFoxJailbreakDialog(host) {
+        stack.push(foxJailbreakDialogComponent, {presetHost: host ? host : ""});
+    }
+
+    function showFoxVpnDialog(host) {
+        stack.push(foxVpnDialogComponent, {presetHost: host ? host : ""});
     }
 
     function showConfirmDialog(title, text, callback, rejectCallback = null) {
@@ -182,8 +195,8 @@ Item {
     }
 
 
-    function showRegistDialog(host, ps5) {
-        stack.push(registDialogComponent, {host: host, ps5: ps5});
+    function showRegistDialog(host, ps5, pin, accountId) {
+        stack.push(registDialogComponent, {host: host, ps5: ps5, presetPin: pin ? pin : "", presetAccountId: accountId ? accountId : ""});
     }
 
     function showSettingsDialog() {
@@ -480,6 +493,9 @@ Item {
 
             Label {
                 id: infoDialogLabel
+                // Fox Remote: lange Meldungen umbrechen statt aus dem Fenster zu laufen
+                Layout.preferredWidth: Math.min(implicitWidth, root.width * 0.75)
+                wrapMode: Text.Wrap
                 Keys.onEscapePressed: infoDialog.close()
                 Keys.onReturnPressed: infoDialog.close()
             }
@@ -635,5 +651,112 @@ Item {
     Component {
         id: controllerMappingDialogComponent
         ControllerMappingDialog { }
+    }
+
+    Component {
+        id: foxJailbreakDialogComponent
+        FoxJailbreakDialog { }
+    }
+
+    Component {
+        id: foxVpnDialogComponent
+        FoxVpnDialog { }
+    }
+
+    // Fox Remote: nach Updates schauen und sie installieren
+    Timer {
+        id: foxUpdateTimer
+        interval: 4000
+        running: !Chiaki.session && !Chiaki.window.directStream
+        onTriggered: Fox.checkUpdate(true)
+    }
+
+    Connections {
+        target: Fox
+
+        function onUpdateAvailable(build, notes, url) {
+            root.showConfirmDialog(qsTr("Update verfügbar"),
+                qsTr("Fox Remote 1.%1 ist da (du hast %2).").arg(build).arg(Fox.version)
+                    + (notes ? "\n\n" + notes.split("\n").slice(0, 12).join("\n") : "")
+                    + "\n\n" + qsTr("Jetzt installieren? Fox Remote schließt sich dafür kurz."),
+                () => Fox.installUpdate(url));
+        }
+
+        function onUpdateNotAvailable(quiet) {
+            if (!quiet)
+                root.showInfoDialog(qsTr("Kein Update"), qsTr("Du hast schon die neueste Version (%1).").arg(Fox.version));
+        }
+
+        function onUpdateFailed(message, quiet) {
+            if (!quiet)
+                root.showInfoDialog(qsTr("Update hat nicht geklappt"), message);
+        }
+
+        function onUpdateProgress(percent) {
+            foxUpdateLabel.text = qsTr("Update wird geladen … %1 %").arg(percent);
+        }
+    }
+
+    Rectangle {
+        anchors {
+            top: parent.top
+            horizontalCenter: parent.horizontalCenter
+            topMargin: 90
+        }
+        visible: Fox.updateBusy && foxUpdateLabel.text !== ""
+        color: "#F57C1F"
+        radius: 8
+        width: foxUpdateLabel.implicitWidth + 40
+        height: foxUpdateLabel.implicitHeight + 20
+        z: 50
+        Label {
+            id: foxUpdateLabel
+            anchors.centerIn: parent
+            color: "white"
+            font.bold: true
+        }
+    }
+
+    // Fox Remote: Startbild „Design by Mr.Fox“
+    Rectangle {
+        id: foxSplash
+        anchors.fill: parent
+        z: 100
+        color: "#0C0C0F"
+        visible: opacity > 0
+        opacity: (Chiaki.session || Chiaki.window.directStream) ? 0 : 1
+
+        MouseArea { anchors.fill: parent }
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            spacing: 16
+            Image {
+                Layout.alignment: Qt.AlignHCenter
+                source: "qrc:/icons/foxremote-logo.svg"
+                sourceSize: Qt.size(200, 200)
+                Layout.preferredWidth: 200
+                Layout.preferredHeight: 200
+            }
+            Label {
+                Layout.alignment: Qt.AlignHCenter
+                text: "Fox Remote"
+                color: "white"
+                font.pixelSize: 48
+                font.bold: true
+            }
+            Label {
+                Layout.alignment: Qt.AlignHCenter
+                textFormat: Text.StyledText
+                text: "<font color='#A0A0AA'>Design by </font><b><font color='#F57C1F'>Mr.Fox</font></b>"
+                font.pixelSize: 24
+            }
+        }
+
+        SequentialAnimation {
+            running: foxSplash.opacity > 0
+            PauseAnimation { duration: 1100 }
+            NumberAnimation { target: foxSplash; property: "opacity"; to: 0; duration: 350 }
+        }
     }
 }

@@ -7,7 +7,12 @@ if(APPLE)
 	enable_language(OBJCXX)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Concurrent Svg Qml Quick Widgets)
+# Fox Remote: Build-Nummer (kommt im GitHub-Build aus der Laufnummer)
+set(FOX_BUILD "0" CACHE STRING "Fox Remote build number")
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Concurrent Svg Qml Quick Widgets Network)
+# Fox Remote: fuer die deutschen Texte
+find_package(Qt6 COMPONENTS LinguistTools)
 if(Qt6_VERSION VERSION_GREATER_EQUAL "6.10.0")
 	find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 endif()
@@ -54,6 +59,8 @@ set(SOURCE_FILES
 	src/qmlsvgprovider.cpp
 	include/systemdinhibit.h
 	src/systemdinhibit.cpp
+	include/foxtools.h
+	src/foxtools.cpp
 	)
 set(RESOURCE_FILES "")
 
@@ -104,7 +111,20 @@ if(CHIAKI_ENABLE_CLI)
 	target_link_libraries(chiaki chiaki-cli-lib)
 endif()
 
-target_link_libraries(chiaki Qt::Core Qt::Gui Qt::GuiPrivate Qt::Concurrent Qt::Svg Qt::Qml Qt::Quick Qt::Widgets)
+target_link_libraries(chiaki Qt::Core Qt::Gui Qt::GuiPrivate Qt::Concurrent Qt::Svg Qt::Qml Qt::Quick Qt::Widgets Qt::Network)
+
+# Fox Remote: Build-Nummer, Netzwerk unter Windows und deutsche Texte
+target_compile_definitions(chiaki PRIVATE FOX_BUILD=${FOX_BUILD})
+if(WIN32)
+	target_link_libraries(chiaki ws2_32)
+	set_target_properties(chiaki PROPERTIES OUTPUT_NAME "FoxRemote")
+endif()
+if(Qt6LinguistTools_FOUND)
+	qt_add_lrelease(chiaki TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/i18n/foxremote_de.ts" QM_FILES_OUTPUT_VARIABLE fox_qm_files)
+	qt_add_resources(chiaki "fox_translations" PREFIX "/i18n" BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${fox_qm_files})
+else()
+	message(WARNING "Qt LinguistTools not found, Fox Remote will show English texts")
+endif()
 if (${Qt6DBus_FOUND} AND NOT WIN32)
 	target_link_libraries(chiaki Qt::DBus)
 if (NOT APPLE)

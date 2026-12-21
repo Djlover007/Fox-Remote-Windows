@@ -3052,8 +3052,16 @@ DialogView {
 
                     C.Button {
                         id: aboutButton
-                        text: qsTr("About %1-ng").arg(Qt.application.name)
+                        text: qsTr("Über Fox Remote")
                         onClicked: aboutDialog.open()
+                        Material.roundedScale: Material.SmallScale
+                    }
+
+                    // Fox Remote: Update von GitHub
+                    C.Button {
+                        text: Fox.updateBusy ? qsTr("Suche nach Updates …") : qsTr("Nach Updates suchen")
+                        enabled: !Fox.updateBusy
+                        onClicked: Fox.checkUpdate(false)
                         Material.roundedScale: Material.SmallScale
                     }
 
@@ -3113,7 +3121,7 @@ DialogView {
             parent: Overlay.overlay
             x: Math.round((root.width - width) / 2)
             y: Math.round((root.height - height) / 2)
-            title: qsTr("About %1-ng").arg(Qt.application.name)
+            title: qsTr("Über Fox Remote")
             modal: true
             standardButtons: Dialog.Ok
             Material.roundedScale: Material.MediumScale
@@ -3129,24 +3137,21 @@ DialogView {
                     Layout.preferredWidth: 200
                     fillMode: Image.PreserveAspectFit
                     verticalAlignment: Image.AlignTop
-                    source: "qrc:icons/chiaking-logo.svg"
+                    source: "qrc:icons/foxremote.svg"
                 }
 
                 Label {
                     Layout.preferredWidth: 400
                     verticalAlignment: Text.AlignTop
                     wrapMode: Text.Wrap
-                    text: "<h1>chiaki-ng</h1> by Street Pea, version %1
-                        <h2>Fork of Chiaki</h2> by Florian Markl at version 2.1.1
+                    text: "<h1>Fox Remote</h1>Design by <b><font color='#F57C1F'>Mr.Fox</font></b>, Version %1
+                        <h2>Auf Basis von chiaki-ng %2</h2> von Street Pea, einem Fork von Chiaki von Florian Markl
 
-                        <p>This program is free software: you can redistribute it and/or modify
-                        it under the terms of the GNU Affero General Public License version 3
-                        as published by the Free Software Foundation.</p>
+                        <p>Dieses Programm ist freie Software: Du kannst es unter den Bedingungen der
+                        GNU Affero General Public License Version 3 weitergeben und verändern.
+                        Es kommt OHNE JEDE GEWÄHRLEISTUNG.</p>
 
-                        <p>This program is distributed in the hope that it will be useful,
-                        but WITHOUT ANY WARRANTY; without even the implied warranty of
-                        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-                        GNU General Public License for more details.</p>".arg(Qt.application.version)
+                        <p>Quellcode: github.com/Djlover007/Fox-Remote-Windows</p>".arg(Qt.application.version).arg(Fox.chiakiVersion)
                 }
             }
         }

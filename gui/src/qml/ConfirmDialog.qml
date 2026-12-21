@@ -50,6 +50,9 @@ Dialog {
 
         Label {
             id: label
+            // Fox Remote: lange Texte umbrechen
+            Layout.preferredWidth: Math.min(implicitWidth, root.width * 0.75)
+            wrapMode: Text.Wrap
             Keys.onEscapePressed: dialog.reject()
             Keys.onReturnPressed: dialog.accept()
         }

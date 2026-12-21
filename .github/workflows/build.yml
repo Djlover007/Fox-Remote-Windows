@@ -1,0 +1,136 @@
+# Fox Remote fuer Windows bauen (Design by Mr.Fox)
+# Grundlage ist der offizielle Windows-Build von chiaki-ng (MSYS2, x64).
+name: Fox Remote Windows bauen
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Windows x64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Zeilenenden nicht umwandeln
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: mingw64
+          update: true
+          install: git diffutils
+          pacboy: >-
+            ca-certificates:p
+            cc:p
+            cmake:p
+            curl:p
+            fast_float:p
+            fftw:p
+            json-c:p
+            libevent:p
+            lcms2:p
+            libdovi:p
+            meson:p
+            miniupnpc:p
+            gcc:p
+            nasm:p
+            ninja:p
+            openssl:p
+            opus:p
+            pkgconf:p
+            protobuf:p
+            python:p
+            python-psutil:p
+            python-glad:p
+            python-jinja:p
+            python-pip:p
+            qt6-base:p
+            qt6-declarative:p
+            qt6-svg:p
+            qt6-tools:p
+            shaderc:p
+            speexdsp:p
+            spirv-cross:p
+            vulkan:p
+            vulkan-headers:p
+            compiler-rt:p
+
+      - name: Python-Pakete und zip
+        run: |
+          pip install protobuf
+          pacman -S git make unzip zip --noconfirm
+
+      - name: libplacebo bauen
+        run: |
+          scripts/build-libplacebo-windows.sh
+
+      - name: FFmpeg holen
+        run: |
+          curl -LO https://github.com/streetpea/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
+          unzip -q ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/bin/." /mingw64/bin
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/include/." /mingw64/include
+          cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/lib/." /mingw64/lib
+
+      - name: SDL bauen
+        run: |
+          INSTALL_PREFIX=/mingw64 scripts/build-sdl2-compat.sh .
+          INSTALL_PREFIX=/mingw64 scripts/build-hidapi.sh .
+          cp /mingw64/lib/pkgconfig/sdl2-compat.pc /mingw64/lib/pkgconfig/sdl2.pc
+
+      - name: Fox Remote einrichten
+        run: |
+          cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCHIAKI_ENABLE_CLI=OFF -DCHIAKI_ENABLE_TESTS=OFF \
+            -DCHIAKI_ENABLE_STEAM_SHORTCUT=OFF -DFOX_BUILD=${{ github.run_number }}
+
+      - name: Fox Remote bauen
+        run: |
+          cmake --build build --config Release --target chiaki
+
+      - name: Dateien zusammenstellen
+        run: |
+          ./scripts/deploy-windows-msys2.sh FoxRemote build/gui/FoxRemote.exe "${{ github.workspace }}/build" /mingw64 gui/src/qml
+          cp COPYING FoxRemote/LICENSE.txt
+          cp -r LICENSES FoxRemote/
+          zip -qr FoxRemote-Windows.zip FoxRemote
+          ls -la FoxRemote | head -50
+
+      - name: Installer bauen
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.9
+        with:
+          path: "scripts/foxremote.iss"
+          options: /O+
+
+      - name: Änderungen sammeln
+        run: |
+          git fetch -q --depth=100 --tags origin main || true
+          prev=$(git tag --list 'build-*' --sort=-v:refname | head -1)
+          if [ -n "$prev" ]; then range="$prev..HEAD"; else range="-1"; fi
+          # Titel jeder Änderung als Überschrift, darunter die Punkte aus der Beschreibung
+          git log $range --no-merges --format='### %s%n%b' | grep -v -E '^(Co-Authored-By|Claude-Session):' | sed '/^[[:space:]]*$/d' > notes.md || true
+          [ -s notes.md ] || echo "- Kleine Verbesserungen und Fehlerbehebungen" > notes.md
+          cat notes.md
+
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Fox Remote Windows 1.${{ github.run_number }}
+          body_path: notes.md
+          files: |
+            FoxRemote-Setup.exe
+            FoxRemote-Windows.zip

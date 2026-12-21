@@ -39,3 +39,10 @@ chiaki.conf
 .cache/
 *.vscode
 site/
+
+# Fox Remote
+/gui/chiaking.rc
+/FoxRemote/
+/FoxRemote-Setup.exe
+/FoxRemote-Windows.zip
+__pycache__/
