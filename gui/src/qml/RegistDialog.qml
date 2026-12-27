@@ -22,7 +22,7 @@ DialogView {
         else if(Chiaki.settings.psnAccountId)
             accountId.text = Chiaki.settings.psnAccountId
         if(presetPin)
-            pin.text = presetPin
+            pin.text = presetPin.length === 8 ? presetPin.substring(0, 4) + " " + presetPin.substring(4) : presetPin
     }
     onAccepted: {
         let psnId = onlineId.visible ? onlineId.text.trim() : accountId.text.trim();
@@ -145,6 +145,15 @@ DialogView {
 
             C.TextField {
                 id: pin
+                // Fox Remote: Leerzeichen nach der 4. Ziffer setzen, wie auf der PS5 („1234 5678“)
+                onTextEdited: {
+                    let d = text.replace(/[^0-9]/g, "").substring(0, 8);
+                    let f = d.length > 4 ? d.substring(0, 4) + " " + d.substring(4) : d;
+                    if (f !== text) {
+                        text = f;
+                        cursorPosition = f.length;
+                    }
+                }
                 // Fox Remote: Leerzeichen und Bindestrich erlaubt („1234 5678“), werden beim Koppeln entfernt
                 validator: RegularExpressionValidator { regularExpression: /^[0-9 -]{0,11}$/ }
                 Layout.preferredWidth: 400
