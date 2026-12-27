@@ -15,7 +15,7 @@ DialogView {
     property string presetAccountId: ""
     title: qsTr("Register Console")
     buttonText: qsTr("Register")
-    buttonEnabled: hostField.text.trim() && pin.acceptableInput && cpin.acceptableInput && (!onlineId.visible || onlineId.text.trim()) && (!accountId.visible || accountId.text.trim())
+    buttonEnabled: hostField.text.trim() && pin.text.replace(/[^0-9]/g, "").length === 8 && cpin.acceptableInput && (!onlineId.visible || onlineId.text.trim()) && (!accountId.visible || accountId.text.trim())
     StackView.onActivated: {
         if(presetAccountId)
             accountId.text = presetAccountId
@@ -26,7 +26,7 @@ DialogView {
     }
     onAccepted: {
         let psnId = onlineId.visible ? onlineId.text.trim() : accountId.text.trim();
-        let registerOk = Chiaki.registerHost(hostField.text.trim(), psnId, pin.text.trim(), cpin.text.trim(), hostField.text.trim() == "255.255.255.255", consoleButtons.checkedButton.target, function(msg, ok, done) {
+        let registerOk = Chiaki.registerHost(hostField.text.trim(), psnId, pin.text.replace(/[^0-9]/g, ""), cpin.text.trim(), hostField.text.trim() == "255.255.255.255", consoleButtons.checkedButton.target, function(msg, ok, done) {
             if (!done)
                 logArea.text += msg + "\n";
             else
@@ -145,7 +145,8 @@ DialogView {
 
             C.TextField {
                 id: pin
-                validator: RegularExpressionValidator { regularExpression: /[0-9]{8}/ }
+                // Fox Remote: Leerzeichen und Bindestrich erlaubt („1234 5678“), werden beim Koppeln entfernt
+                validator: RegularExpressionValidator { regularExpression: /^[0-9 -]{0,11}$/ }
                 Layout.preferredWidth: 400
                 echoMode: Chiaki.settings.streamerMode ? TextInput.Password : TextInput.Normal
                 KeyNavigation.priority: {
